@@ -950,7 +950,7 @@ public class Device : IDisposable
         IsMuted = string.Equals(valueNode?.Value, "1", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<TransportState?> GetTransportInfo(TransportCommands avCommands, CancellationToken cancellationToken)
+    internal async Task<TransportState?> GetTransportInfo(TransportCommands avCommands, CancellationToken cancellationToken)
     {
         var command = avCommands.ServiceActions.FirstOrDefault(c => c.Name == "GetTransportInfo");
         if (command is null)
@@ -990,7 +990,7 @@ public class Device : IDisposable
         return null;
     }
 
-    private async Task<UBaseObject?> GetMediaInfo(TransportCommands avCommands, CancellationToken cancellationToken)
+    internal async Task<UBaseObject?> GetMediaInfo(TransportCommands avCommands, CancellationToken cancellationToken)
     {
         var command = avCommands.ServiceActions.FirstOrDefault(c => c.Name == "GetMediaInfo");
         if (command is null)
@@ -1060,7 +1060,7 @@ public class Device : IDisposable
         return null;
     }
 
-    private async Task<(bool Success, UBaseObject? Track)> GetPositionInfo(TransportCommands avCommands, CancellationToken cancellationToken)
+    internal async Task<(bool Success, UBaseObject? Track)> GetPositionInfo(TransportCommands avCommands, CancellationToken cancellationToken)
     {
         var command = avCommands.ServiceActions.FirstOrDefault(c => c.Name == "GetPositionInfo");
         if (command is null)
@@ -1157,7 +1157,7 @@ public class Device : IDisposable
         return (true, uTrack);
     }
 
-    private static XElement? ParseResponse(string xml)
+    internal static XElement? ParseResponse(string xml)
     {
         // Handle different variations sent back by devices.
         try
@@ -1207,7 +1207,7 @@ public class Device : IDisposable
         return null;
     }
 
-    private static UBaseObject CreateUBaseObject(XElement? container, string? trackUri)
+    internal static UBaseObject CreateUBaseObject(XElement? container, string? trackUri)
     {
         ArgumentNullException.ThrowIfNull(container);
 

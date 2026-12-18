@@ -23,6 +23,11 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Device descriptions and SOAP responses the fake renderer serves -->
+  <ItemGroup>
+    <None Include="TestData/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/Jellyfin.Plugin.Dlna/Jellyfin.Plugin.Dlna.csproj" />
     <ProjectReference Include="../../src/Jellyfin.Plugin.Dlna.Model/Jellyfin.Plugin.Dlna.Model.csproj" />
