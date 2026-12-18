@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
@@ -18,7 +19,7 @@ namespace Jellyfin.Plugin.Dlna.PlayTo;
 /// <summary>
 /// Defines the <see cref="Device" />.
 /// </summary>
-public class Device : IDisposable
+public partial class Device : IDisposable
 {
     private const int ImmediateTimerInterval = 100;
     private const int ActiveTimerInterval = 10000;
@@ -1029,7 +1030,8 @@ public class Device : IDisposable
             return null;
         }
 
-        var e = track.Element(UPnpNamespaces.Items) ?? track;
+        // Renderers send the metadata as escaped DIDL-Lite text, so parse it to reach its item
+        var e = track.Element(UPnpNamespaces.Items) ?? ParseMetadataItem((string)track) ?? track;
 
         var elementString = (string)e;
 
@@ -1195,10 +1197,11 @@ public class Device : IDisposable
         {
         }
 
-        // some devices send back invalid xml
+        // some devices send back invalid xml with bare ampersands. Escape only those, so entities
+        // that are already escaped, such as &amp; or &#38;, are not escaped a second time.
         try
         {
-            return XElement.Parse(xml.Replace("&", "&amp;", StringComparison.Ordinal));
+            return XElement.Parse(BareAmpersandRegex().Replace(xml, "&amp;"));
         }
         catch (XmlException)
         {
@@ -1206,6 +1209,33 @@ public class Device : IDisposable
 
         return null;
     }
+
+    /// <summary>
+    /// Gets the DIDL-Lite item from metadata a renderer sent as escaped text.
+    /// </summary>
+    /// <param name="metadata">The metadata text.</param>
+    /// <returns>The item, or <c>null</c> if the text holds no DIDL-Lite item.</returns>
+    internal static XElement? ParseMetadataItem(string? metadata)
+    {
+        if (string.IsNullOrWhiteSpace(metadata)
+            || string.Equals(metadata, "NOT_IMPLEMENTED", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var parsed = ParseResponse(metadata);
+        if (parsed is null)
+        {
+            return null;
+        }
+
+        return parsed.Name == UPnpNamespaces.Items
+            ? parsed
+            : parsed.Descendants(UPnpNamespaces.Items).FirstOrDefault();
+    }
+
+    [GeneratedRegex("&(?!(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#[xX][0-9A-Fa-f]+);)")]
+    private static partial Regex BareAmpersandRegex();
 
     internal static UBaseObject CreateUBaseObject(XElement? container, string? trackUri)
     {

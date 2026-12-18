@@ -65,16 +65,18 @@ public class ParseResponseTests
         Assert.Equal("Tom & Jerry", element?.Element(Didl + "item")?.Element(Dc + "title")?.Value);
     }
 
-    // Skipped on purpose: this records a known gap. When a response has both a bare & and an
-    // already escaped &amp;, the repair escapes every &, so &amp; turns into &amp;amp; and the
-    // title shows "&amp;". DlnaHttpClient avoids this with a regex that skips existing entities;
-    // ParseResponse could do the same. Remove the Skip once it does.
-    [Fact(Skip = "Known gap: repairing a bare & also double-escapes existing &amp; entities.")]
-    public void MixedAmpersands_KeepsEscapedOnes()
+    // When a response has both a bare & and escaped entities, only the bare & is escaped. Before
+    // the fix every & was escaped, so &amp; turned into &amp;amp; and the title showed "&amp;".
+    [Theory]
+    [InlineData("Tom & Jerry &amp; Friends", "Tom & Jerry & Friends")]
+    [InlineData("Tom & Jerry &#38; Friends", "Tom & Jerry & Friends")]
+    [InlineData("Tom & Jerry &#x26; Friends", "Tom & Jerry & Friends")]
+    [InlineData("Rock & Roll &lt;Live&gt;", "Rock & Roll <Live>")]
+    public void MixedAmpersands_KeepsEscapedOnes(string title, string expected)
     {
-        var element = Device.ParseResponse(DidlOpen + "<item id=\"1\"><dc:title>Tom & Jerry &amp; Friends</dc:title></item></DIDL-Lite>");
+        var element = Device.ParseResponse(DidlOpen + "<item id=\"1\"><dc:title>" + title + "</dc:title></item></DIDL-Lite>");
 
-        Assert.Equal("Tom & Jerry & Friends", element?.Element(Didl + "item")?.Element(Dc + "title")?.Value);
+        Assert.Equal(expected, element?.Element(Didl + "item")?.Element(Dc + "title")?.Value);
     }
 
     // Nothing usable gives null, never an exception, so one bad answer doesn't stop polling.
