@@ -341,7 +341,7 @@ public sealed partial class PlayToManager : IDisposable
     /// </summary>
     /// <param name="properties">The device properties.</param>
     /// <returns>The display name.</returns>
-    private static string FormatSonosDeviceName(DeviceInfo properties)
+    internal static string FormatSonosDeviceName(DeviceInfo properties)
     {
         if (string.IsNullOrEmpty(properties.RoomName) || string.IsNullOrEmpty(properties.FriendlyName))
         {

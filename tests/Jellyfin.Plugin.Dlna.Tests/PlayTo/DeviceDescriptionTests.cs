@@ -50,9 +50,9 @@ public class DeviceDescriptionTests
         Assert.Equal(48, icon.Height);
     }
 
-    // Today the plugin names a device "friendlyName roomName". On Sonos the friendlyName is
-    // "IP - Model" on S1, so the room name ends up last. Open PR #273 changes this name; when it
-    // merges, these two expected names change with it.
+    // The plugin names a device "friendlyName roomName". On Sonos the friendlyName is "IP - Model"
+    // on S1, so the room name ends up last. PR #273 keeps this name when its new option is off
+    // and only reformats it when the option is on, so these names must not change.
     //
     // The root device's friendlyName wins over the embedded Media Server and Media Renderer ones.
     [Theory]
