@@ -133,11 +133,10 @@ public class PlaybackStateTests
         await Assert.ThrowsAsync<System.Net.Http.HttpRequestException>(() => device.GetPositionInfo(AvCommands, CancellationToken.None));
     }
 
-    // Skipped on purpose: this records a likely gap. Renderers send CurrentURIMetaData escaped,
-    // the same way as TrackMetaData, but GetMediaInfo reads it without unescaping it, so the
-    // title and id come back empty. GetPositionInfo unescapes its metadata with ParseResponse;
-    // GetMediaInfo could do the same. Remove the Skip once it does.
-    [Fact(Skip = "Known gap: GetMediaInfo doesn't unescape CurrentURIMetaData, so the title comes back empty.")]
+    // Renderers send CurrentURIMetaData escaped, the same way as TrackMetaData. GetMediaInfo
+    // unescapes it to read the item. Before the fix it read the escaped text as it was, so the
+    // title and id came back empty.
+    [Fact]
     public async Task GetMediaInfo_EscapedMetadata_ReadsTitle()
     {
         using var device = await DeviceAnswering("GetMediaInfo", TestData.Read("Sonos/GetMediaInfo-playing.xml"));
@@ -145,6 +144,8 @@ public class PlaybackStateTests
         var media = await device.GetMediaInfo(AvCommands, CancellationToken.None);
 
         Assert.Equal("So What", media?.Title);
+        Assert.Equal("a1b2c3", media?.Id);
+        Assert.Equal("object.item.audioItem.musicTrack", media?.UpnpClass);
     }
 
     // With no metadata, GetMediaInfo falls back to the address the renderer was told to play.
@@ -158,6 +159,21 @@ public class PlaybackStateTests
         var media = await device.GetMediaInfo(AvCommands, CancellationToken.None);
 
         Assert.Equal("http://192.168.1.10:8096/stream.mp3", media?.Url);
+    }
+
+    // Metadata that isn't DIDL-Lite, such as NOT_IMPLEMENTED, still counts as media, as before
+    // the fix, so the poller knows something is loaded.
+    [Fact]
+    public async Task GetMediaInfo_MetadataNotDidl_StillGivesMedia()
+    {
+        using var device = await DeviceAnswering(
+            "GetMediaInfo",
+            Soap.Response("GetMediaInfo", Soap.AvTransport, "<CurrentURI>http://192.168.1.10:8096/stream.mp3</CurrentURI><CurrentURIMetaData>NOT_IMPLEMENTED</CurrentURIMetaData>"));
+
+        var media = await device.GetMediaInfo(AvCommands, CancellationToken.None);
+
+        Assert.NotNull(media);
+        Assert.Equal(string.Empty, media.Title);
     }
 
     // With nothing loaded, GetMediaInfo gives no media.
